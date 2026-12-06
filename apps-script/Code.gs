@@ -1,7 +1,4 @@
 /**
- * Chi tiêu — Google Sheet backend (Apps Script, gắn với Google Sheet của bạn).
- * Không có số liệu cá nhân hay khoá bí mật nào trong file này: mã bí mật và khoá thông báo
- * được tạo khi chạy setup() và chỉ nằm trong Script Properties của bạn.
  */
 var TZ = 'Asia/Ho_Chi_Minh';
 var TX_SHEET = 'Giao dịch', CFG_SHEET = 'Cài đặt';
