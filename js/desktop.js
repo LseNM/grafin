@@ -6,7 +6,7 @@
   const TABS = [['dash', '📊', 'Tổng quan'], ['add', '➕', 'Thêm chi tiêu'], ['budget', '🎯', 'Ngân sách'], ['pay', '💸', 'Ngày lương'], ['fund', '🐷', 'Quỹ & tiết kiệm'], ['hist', '🧾', 'Lịch sử']];
 
   function shell() {
-    root.innerHTML = `<div class="d-app"><nav class="d-nav"><div class="d-brand"><div class="logo">₫</div>Chi tiêu</div>
+    root.innerHTML = `<div class="d-app"><nav class="d-nav"><div class="d-brand"><img class="logo" src="icons/logo.svg" alt="">Grafin</div>
       ${TABS.map(([k, i, t]) => `<button data-tab="${k}"><span class="ic">${i}</span>${t}</button>`).join('')}
       <div class="foot">🔒 Không kết nối ngân hàng. Dữ liệu nằm trong Google Sheet của bạn.<br><span id="dVer"></span></div></nav>
       <main class="d-main"><header class="d-top"><h1 id="dTitle"></h1><div class="month"><button data-mm="-1">‹</button><span id="dMonth"></span><button data-mm="1">›</button></div>

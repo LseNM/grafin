@@ -188,11 +188,11 @@
       if (!confirm('Khôi phục ' + d.tx.length + ' giao dịch + ngân sách từ bản sao lưu?')) return;
       Store.setCfg(Object.assign({}, CT.DEFAULT_CFG, d.cfg)); d.tx.forEach(t => { if (!st().tx.find(x => x.id === t.id)) Store.addTx(t); }); U.close(); U.toast('Đã khôi phục'); return;
     }
-    alert('File không đúng định dạng (ngân sách hoặc bản sao lưu của app Chi tiêu)');
+    alert('File không đúng định dạng (ngân sách hoặc bản sao lưu của app Grafin)');
   };
   U.guide = () => {
     const sh = U.sheet(`<h3>☁️ Kết nối Google Sheet (làm 1 lần, ~10 phút)</h3>
-      <div class="step"><b class="n">1</b><div>Mở <b>sheets.new</b> trên laptop → đặt tên "Chi tiêu".</div></div>
+      <div class="step"><b class="n">1</b><div>Mở <b>sheets.new</b> trên laptop → đặt tên "Grafin".</div></div>
       <div class="step"><b class="n">2</b><div><b>Tiện ích mở rộng → Apps Script</b>. Xoá code mẫu, dán toàn bộ file <code>Code.gs</code> (mình gửi kèm) → bấm 💾 Lưu.</div></div>
       <div class="step"><b class="n">3</b><div>Chọn hàm <b>setup</b> → <b>Chạy</b> → cấp quyền (Nâng cao → Đi tới dự án). Mở <b>Nhật ký thực thi</b>, copy <b>MÃ BÍ MẬT</b>.</div></div>
       <div class="step"><b class="n">4</b><div><b>Triển khai → Tùy chọn triển khai mới</b> → ⚙️ Loại: <b>Ứng dụng web</b> · Thực thi: <b>Tôi</b> · Quyền truy cập: <b>Bất kỳ ai</b> → Triển khai → copy <b>URL</b>.</div></div>

@@ -1,4 +1,4 @@
-# Chi tiêu
+# Grafin (app Chi tiêu)
 
 App ghi chi tiêu cá nhân (PWA) cho điện thoại Android và laptop.
 

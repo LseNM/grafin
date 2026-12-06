@@ -1,7 +1,7 @@
 /* Service worker: chạy offline + nhận tín hiệu 21:00 từ Google Sheet rồi tự soạn thông báo. Đổi VERSION mỗi lần phát hành. */
-const VERSION = 'chitieu-1.1.0';
+const VERSION = 'chitieu-1.2.0';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/logic.js', 'js/store.js', 'js/ui.js', 'js/mobile.js', 'js/desktop.js', 'js/app.js',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/badge-96.png'];
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/badge-96.png', 'icons/logo.svg', 'icons/favicon-32.png', 'icons/apple-180.png'];
 importScripts('js/logic.js');
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

@@ -1,7 +1,7 @@
 {
-  "name": "Chi tiêu",
-  "short_name": "Chi tiêu",
-  "description": "Ghi chi tiêu nhanh, hạn mức tuần, nhắc 21:00 mỗi tối.",
+  "name": "Grafin",
+  "short_name": "Grafin",
+  "description": "Grafin: ghi chi tiêu nhanh, hạn mức tuần, nhắc 21:00 mỗi tối.",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",
