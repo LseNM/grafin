@@ -1,7 +1,7 @@
 /* Lõi tính toán — dùng chung cho trang app và service worker (thông báo 21:00). Không có DOM ở đây. */
 (function (G) {
   const CT = {};
-  CT.VERSION = '2.0.0';
+  CT.VERSION = '2.0.1';
 
   /* ---------- Cấu hình mặc định (chốt trong phỏng vấn 06/12/2026) ---------- */
   CT.GROUPS = [

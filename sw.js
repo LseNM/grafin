@@ -1,5 +1,5 @@
 /* Service worker: chạy offline + nhận tín hiệu 21:00 từ Google Sheet rồi tự soạn thông báo. Đổi VERSION mỗi lần phát hành. */
-const VERSION = 'chitieu-2.0.0';
+const VERSION = 'chitieu-2.0.1';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/logic.js', 'js/icons.js', 'js/store.js', 'js/ui.js', 'js/mobile.js', 'js/desktop.js', 'js/app.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/badge-96.png', 'icons/logo.svg', 'icons/favicon-32.png', 'icons/apple-180.png', 'fonts/fonts.css', 'fonts/bvp-400-latin-ext.woff2', 'fonts/bvp-400-latin.woff2', 'fonts/bvp-400-vietnamese.woff2', 'fonts/bvp-500-latin-ext.woff2', 'fonts/bvp-500-latin.woff2', 'fonts/bvp-500-vietnamese.woff2', 'fonts/bvp-600-latin-ext.woff2', 'fonts/bvp-600-latin.woff2', 'fonts/bvp-600-vietnamese.woff2', 'fonts/bvp-700-latin-ext.woff2', 'fonts/bvp-700-latin.woff2', 'fonts/bvp-700-vietnamese.woff2'];
 importScripts('js/logic.js');
