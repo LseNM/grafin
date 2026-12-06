@@ -1,12 +1,5 @@
 /**
  * Chi tiêu — Google Sheet backend (Apps Script, gắn với Google Sheet của bạn).
- *
- * Cài 1 lần:
- *  1. Mở Google Sheet mới → Tiện ích mở rộng → Apps Script → xoá code mẫu, dán toàn bộ file này → Lưu.
- *  2. Chọn hàm `setup` → Chạy → cấp quyền. Xem "Nhật ký thực thi" để lấy MÃ BÍ MẬT.
- *  3. Triển khai → Tùy chọn triển khai mới → Loại: Ứng dụng web → Thực thi với tư cách: Tôi → Người có quyền truy cập: Bất kỳ ai → Triển khai → copy URL.
- *  4. Trong app: ⚙️ → Kết nối Google Sheet → dán URL + MÃ BÍ MẬT.
- *
  * Không có số liệu cá nhân hay khoá bí mật nào trong file này: mã bí mật và khoá thông báo
  * được tạo khi chạy setup() và chỉ nằm trong Script Properties của bạn.
  */
