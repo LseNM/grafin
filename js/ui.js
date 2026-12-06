@@ -30,6 +30,13 @@
   /* ---------- biểu đồ ---------- */
   U.tr = (sp, b) => { const s = CT.status(sp, b), p = b ? Math.min(100, sp / b * 100) : (sp ? 100 : 0); return `<div class="track"><i class="${s && s.k !== 'good' ? s.k : ''}" style="width:${p}%"></i></div>`; };
   U.groupData = m => { const sp = CT.spends(st(), m); return CT.groups(st()).map(g => ({ g, v: sp.filter(t => { const c = CT.cat(st(), t.cat); return c && c.group === g.id; }).reduce((s, t) => s + t.amount, 0) })).filter(d => d.v > 0); };
+  /** Chia khoản chi theo nguồn tiền (Trả bằng) — cùng dạng dữ liệu với groupData để dùng chung donut + chú thích. */
+  U.payData = m => { const sp = CT.spends(st(), m), ps = CT.pays(st()), out = ps.map(p => ({ g: { name: p.icon + ' ' + p.name, desc: p.name, leg: p.short, color: p.color }, v: 0 }));
+    let other = 0; sp.forEach(t => { const i = ps.findIndex(p => p.name === CT.srcOf(st(), t)); if (i >= 0) out[i].v += t.amount; else other += t.amount; });
+    if (other) out.push({ g: { name: 'Chưa rõ nguồn', desc: 'Khoản chưa ghi trả bằng gì', leg: 'Chưa rõ', color: '#9aa3b2' }, v: other });
+    return out.filter(d => d.v > 0); };
+  /** Hàng chọn "Trả bằng". eff = nguồn đang chọn (tên). */
+  U.payRow = eff => `<div class="payrow"><span class="pl">Trả bằng</span>${CT.pays(st()).map(p => `<button class="pchip ${eff === p.name ? 'on' : ''}" data-pay="${CT.esc(p.name)}">${p.icon} ${CT.esc(p.short)}</button>`).join('')}</div>`;
   U.donutSvg = (data, size, center) => {
     const tot = data.reduce((s, d) => s + d.v, 0); if (!tot) return '';
     const R = size / 2, IR = R * 0.62, gap = data.length > 1 ? 0.03 : 0; let a = -Math.PI / 2, out = '';
@@ -42,23 +49,24 @@
       out += `<path d="${path}" fill-rule="evenodd" style="fill:${d.g.color}" data-tip="<b>${d.g.name}</b><br>${d.g.desc}<br>${CT.vnd(d.v)} · ${Math.round(d.v / tot * 100)}%"/>`;
     });
     if (center) out += `<text x="${R}" y="${R - 3}" text-anchor="middle" font-size="${size / 13}" fill="#5f6673">Tổng chi</text><text x="${R}" y="${R + size / 9}" text-anchor="middle" font-size="${size / 8}" font-weight="700" fill="#191919">${CT.short(tot)}</text>`;
-    return `<svg viewBox="0 0 ${size} ${size}" style="width:${size}px;height:${size}px;flex:none" role="img" aria-label="Chi theo nhóm">${out}</svg>`;
+    return `<svg viewBox="0 0 ${size} ${size}" style="width:${size}px;height:${size}px;flex:none" role="img" aria-label="Biểu đồ chi tiêu">${out}</svg>`;
   };
   U.legend = data => `<div class="legend">${data.map(d => `<div data-tip="${d.g.desc}"><i style="background:${d.g.color}"></i><span>${d.g.leg}</span><b>${CT.short(d.v)}</b></div>`).join('')}</div>`;
 
   U.liHTML = (t, opt = {}) => {
-    const c = t.type === 'thu' ? { icon: '💰', name: 'Tiền vào', src: '' } : (CT.cat(st(), t.cat) || { icon: '❓', name: 'Chưa phân loại', src: '' });
-    return `<div class="li" data-tx="${t.id}"><div class="em">${c.icon}</div><div class="d">${CT.esc(t.desc || c.name)}<small>${opt.date ? CT.ddmm(t.date) + ' · ' : ''}${CT.esc(c.name)}${c.src ? ' · ' + c.src : ''}</small></div>
+    const c = t.type === 'thu' ? { icon: '💰', name: 'Tiền vào' } : (CT.cat(st(), t.cat) || { icon: '❓', name: 'Chưa phân loại' });
+    const src = t.type === 'thu' ? '' : CT.srcOf(st(), t), p = src && CT.payOf(st(), src);
+    return `<div class="li" data-tx="${t.id}"><div class="em">${c.icon}</div><div class="d">${CT.esc(t.desc || c.name)}<small>${opt.date ? CT.ddmm(t.date) + ' · ' : ''}${CT.esc(c.name)}${src ? ' · ' + (p ? p.icon + ' ' : '') + CT.esc(p ? p.short : src) : ''}</small></div>
       <div class="a ${t.type === 'thu' ? 'in' : ''}">${t.type === 'thu' ? '+' : '−'}${CT.short(t.amount)}</div></div>`;
   };
 
   /* ---------- lưu khoản chi ---------- */
   U.saveEntry = e => {
-    const t = Store.addTx({ date: e.date || CT.today(), amount: e.amount, desc: e.desc || '', cat: e.type === 'thu' ? 'thu' : e.cat, type: e.type || 'chi' });
+    const t = Store.addTx({ date: e.date || CT.today(), amount: e.amount, desc: e.desc || '', cat: e.type === 'thu' ? 'thu' : e.cat, type: e.type || 'chi', pay: e.type === 'thu' ? '' : (e.pay || (CT.cat(st(), e.cat) || {}).src || '') });
     const n = CT.afterEntry(st(), t);
     const name = t.type === 'thu' ? 'Tiền vào' : CT.cat(st(), t.cat).short;
     if (n) { U.toast(`<b>${n.title}</b><br>${n.body}`); Store.notify(n); }
-    else U.toast(`Đã lưu ${CT.vnd(t.amount)} → ${name}`);
+    else U.toast(`Đã lưu ${CT.vnd(t.amount)} → ${name}${t.pay ? ' · ' + t.pay : ''}`);
     return t;
   };
 
@@ -66,7 +74,7 @@
   U.txSheet = (id, onEdit) => {
     const t = st().tx.find(x => x.id === id); if (!t) return;
     const c = t.type === 'thu' ? { icon: '💰', name: 'Tiền vào' } : CT.cat(st(), t.cat) || { icon: '❓', name: '?' };
-    const sh = U.sheet(`<h3>${c.icon} ${CT.esc(t.desc || c.name)}</h3><div class="tiny">${CT.ddmm(t.date)} · ${CT.esc(c.name)} · <b>${CT.vnd(t.amount)}</b>${t.tick ? ' · tick đã trả' : ''}</div>
+    const sh = U.sheet(`<h3>${c.icon} ${CT.esc(t.desc || c.name)}</h3><div class="tiny">${CT.ddmm(t.date)} · ${CT.esc(c.name)}${t.type === 'thu' ? '' : ' · ' + CT.esc(CT.srcOf(st(), t))} · <b>${CT.vnd(t.amount)}</b>${t.tick ? ' · tick đã trả' : ''}</div>
       <div class="btns"><button data-x>Đóng</button>${t.tick ? '' : '<button data-e>✎ Sửa</button>'}<button class="d" data-del>Xoá</button></div>`);
     sh.querySelector('[data-x]').onclick = U.close;
     const e = sh.querySelector('[data-e]'); if (e) e.onclick = () => { U.close(); onEdit && onEdit(t); };
@@ -195,8 +203,8 @@
   };
   U.download = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   U.exportCsv = () => {
-    const rows = [['Ngày', 'Số tiền', 'Mô tả', 'Chi/Thu', 'Danh mục', 'Nhóm', 'Nguồn tiền']].concat(CT.live(st()).sort((a, b) => a.date.localeCompare(b.date)).map(t => {
-      const c = CT.cat(st(), t.cat); return [t.date, t.amount, t.desc, t.type === 'thu' ? 'Thu' : 'Chi', t.type === 'thu' ? 'Tiền vào' : (c ? c.name : ''), c ? CT.grp(c.group).name : '', c ? c.src : ''];
+    const rows = [['Ngày', 'Số tiền', 'Mô tả', 'Chi/Thu', 'Danh mục', 'Nhóm', 'Trả bằng']].concat(CT.live(st()).sort((a, b) => a.date.localeCompare(b.date)).map(t => {
+      const c = CT.cat(st(), t.cat); return [t.date, t.amount, t.desc, t.type === 'thu' ? 'Thu' : 'Chi', t.type === 'thu' ? 'Tiền vào' : (c ? c.name : ''), c ? CT.grp(c.group).name : '', t.type === 'thu' ? '' : CT.srcOf(st(), t)];
     }));
     U.download(`chi-tieu-${CT.today()}.csv`, '﻿' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n'), 'text/csv');
   };

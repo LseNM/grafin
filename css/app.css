@@ -243,3 +243,16 @@ table.tx .r{text-align:right;font-variant-numeric:tabular-nums}
 .savebtn{margin-top:auto;border:0;background:var(--accent);color:#fff;border-radius:14px;padding:14px;font-size:16px;font-weight:700}
 .savebtn:disabled{background:#b9c7da}
 @media (max-height:820px){ .d-tab{gap:10px;padding-bottom:14px} .card{padding:12px 14px} .kpi .val{font-size:22px} .d-main{grid-template-rows:58px minmax(0,1fr)} }
+/* v1.1 — Trả bằng (nguồn tiền) + nút chuyển biểu đồ */
+.payrow{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;flex:none}
+.payrow::-webkit-scrollbar{display:none}
+.payrow .pl{font-size:12.5px;color:var(--ink2);white-space:nowrap;margin-right:2px}
+.pchip{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:6px 11px;font-size:13px;white-space:nowrap;color:var(--ink)}
+.pchip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:650}
+.seg.sm{padding:2px;border-radius:10px;margin-bottom:8px}
+.seg.sm button{padding:5px 8px;font-size:12.5px;border-radius:8px}
+.seg.inl{display:inline-flex;vertical-align:middle;margin:0 0 0 6px}
+.seg.inl button{flex:none;padding:3px 10px}
+.dbtn{position:relative;flex:none;display:flex;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:0 10px;font-size:13px;color:var(--ink2);white-space:nowrap}
+.dbtn.warn{border-color:var(--warn);background:#fff3cf;color:var(--warn-ink);font-weight:650}
+.dbtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0}

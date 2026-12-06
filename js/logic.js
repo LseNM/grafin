@@ -1,7 +1,7 @@
 /* Lõi tính toán — dùng chung cho trang app và service worker (thông báo 21:00). Không có DOM ở đây. */
 (function (G) {
   const CT = {};
-  CT.VERSION = '1.0.0';
+  CT.VERSION = '1.1.0';
 
   /* ---------- Cấu hình mặc định (chốt trong phỏng vấn 06/12/2026) ---------- */
   CT.GROUPS = [
@@ -36,6 +36,16 @@
   };
   CT.A = st => Object.assign({}, CT.DEFAULT_CFG.acc, st.cfg.acc || {});
   CT.name = st => st.cfg.name || 'bạn';
+  /** Các nguồn tiền để chọn "Trả bằng" (tên lấy từ ngân sách cá nhân) — thứ tự cố định = màu cố định trên biểu đồ. */
+  CT.pays = st => { const A = CT.A(st); return [
+    { k: 'card', icon: '💳', name: A.card, short: A.cardShort || A.card, hex: '#257de0', color: 'var(--s1)' },
+    { k: 'deb', icon: '🏧', name: A.deb, short: A.deb, hex: '#f47230', color: 'var(--s2)' },
+    { k: 'phu', icon: '🏦', name: A.phu, short: A.phu, hex: '#00b894', color: 'var(--s3)' },
+    { k: 'sea', icon: '🏦', name: A.sea, short: A.sea, hex: '#f2a600', color: 'var(--s4)' },
+    { k: 'cash', icon: '💵', name: 'Tiền mặt', short: 'Tiền mặt', hex: '#ee7fac', color: 'var(--s5)' }]; };
+  CT.payOf = (st, name) => CT.pays(st).find(p => p.name === name);
+  /** Khoản chi trả bằng gì: ghi trên từng khoản (t.pay); khoản cũ chưa ghi thì lấy nguồn quen của danh mục. */
+  CT.srcOf = (st, t) => t.pay || ((CT.cat(st, t.cat) || {}).src) || '';
   /** Thay {n}/{N} trong câu thông báo bằng tên người dùng (lưu trong ngân sách cá nhân, không nằm trong code). */
   const nm = (st, o) => { if (!o) return o; const n = CT.name(st); ['title', 'body'].forEach(k => { o[k] = o[k].replace(/\{N\}/g, n.toUpperCase()).replace(/\{n\}/g, n); }); return o; };
   CT._nm = nm;
@@ -80,7 +90,8 @@
     const budget = st.cfg.cats.reduce((s, c) => s + CT.budgetOf(st, c, m), 0);
     const sp = CT.spends(st, m), spent = sp.reduce((s, t) => s + t.amount, 0);
     let uob = 0, cash = 0;
-    sp.forEach(t => { const c = CT.cat(st, t.cat); if (c && c.src === CT.A(st).card) { uob += t.amount; cash += t.amount * c.cb; } });
+    const card = CT.A(st).card;
+    sp.forEach(t => { if (CT.srcOf(st, t) !== card) return; const c = CT.cat(st, t.cat); uob += t.amount; cash += t.amount * (c ? c.cb || 0 : 0); });
     const inn = CT.live(st).filter(t => t.type === 'thu' && CT.ym(t.date) === m).reduce((s, t) => s + t.amount, 0);
     return { budget, spent, save: st.cfg.income - budget, uob, cash, inn };
   };

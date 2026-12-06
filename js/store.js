@@ -45,7 +45,7 @@
   function merge(j) {
     const pend = new Set(st.pending.filter(p => p.op === 'tx').map(p => p.tx.id));
     const local = new Map(st.tx.map(t => [t.id, t]));
-    const out = j.tx.map(t => pend.has(t.id) ? local.get(t.id) : t);
+    const out = j.tx.map(t => { if (pend.has(t.id)) return local.get(t.id); const l = local.get(t.id); if (!t.pay && l && l.pay) t.pay = l.pay; if (!t.pay) delete t.pay; return t; });  // Code.gs cũ chưa có cột "Trả bằng": giữ nguồn tiền trên máy
     st.tx.forEach(t => { if (pend.has(t.id) && !out.find(x => x.id === t.id)) out.push(t); });
     st.tx = out.map(t => { if (!t.tick) delete t.tick; return t; });
     if (j.cfg && !st.pending.some(p => p.op === 'cfg')) { st.cfg = Object.assign({}, CT.DEFAULT_CFG, j.cfg); st.cfgDirty = false; }

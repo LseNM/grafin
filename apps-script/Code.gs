@@ -12,7 +12,7 @@
  */
 var TZ = 'Asia/Ho_Chi_Minh';
 var TX_SHEET = 'Giao dịch', CFG_SHEET = 'Cài đặt';
-var TX_HEAD = ['id', 'Ngày', 'Số tiền', 'Mô tả', 'Danh mục', 'Mã danh mục', 'Chi/Thu', 'Tick tháng', 'Cập nhật', 'Đã xoá'];
+var TX_HEAD = ['id', 'Ngày', 'Số tiền', 'Mô tả', 'Danh mục', 'Mã danh mục', 'Chi/Thu', 'Tick tháng', 'Cập nhật', 'Đã xoá', 'Trả bằng'];
 var APP_URL = 'https://lsenm.github.io/chi-tieu/';
 
 /* ======================= SETUP ======================= */
@@ -82,20 +82,21 @@ function pull_() {
   if (n > 1) sh.getRange(2, 1, n - 1, TX_HEAD.length).getValues().forEach(function (r) {
     if (!r[0]) return;
     tx.push({ id: String(r[0]), date: ymd_(r[1]), amount: Number(r[2]) || 0, desc: String(r[3]), cat: String(r[5]),
-      type: r[6] === 'Thu' ? 'thu' : 'chi', tick: r[7] ? String(r[7]) : undefined, updated: Number(new Date(r[8])) || 0, deleted: r[9] === 'x' });
+      type: r[6] === 'Thu' ? 'thu' : 'chi', tick: r[7] ? String(r[7]) : undefined, updated: Number(new Date(r[8])) || 0, deleted: r[9] === 'x', pay: r[10] ? String(r[10]) : undefined });
   });
   return { ok: true, tx: tx, cfg: getKV_('cfg'), checks: getKV_('checks') || {}, vapid: PropertiesService.getScriptProperties().getProperty('VAPID_PUB') };
 }
 
 function upsertTx_(list) {
   var sh = SpreadsheetApp.getActive().getSheetByName(TX_SHEET);
+  if (sh.getRange(1, TX_HEAD.length).getValue() !== TX_HEAD[TX_HEAD.length - 1]) sh.getRange(1, 1, 1, TX_HEAD.length).setValues([TX_HEAD]).setFontWeight('bold');  // Sheet cũ: thêm cột mới
   var n = sh.getLastRow(), ids = n > 1 ? sh.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return String(r[0]); }) : [];
   var cfg = getKV_('cfg') || {}, names = {};
   (cfg.cats || []).forEach(function (c) { names[c.id] = c.name; });
   var add = [];
   list.forEach(function (t) {
     var row = [t.id, t.date, t.amount, t.desc || '', t.type === 'thu' ? 'Tiền vào' : (names[t.cat] || t.cat), t.cat, t.type === 'thu' ? 'Thu' : 'Chi',
-      t.tick || '', new Date(t.updated || Date.now()), t.deleted ? 'x' : ''];
+      t.tick || '', new Date(t.updated || Date.now()), t.deleted ? 'x' : '', t.pay || ''];
     var i = ids.indexOf(String(t.id));
     if (i >= 0) sh.getRange(i + 2, 1, 1, row.length).setValues([row]);
     else { add.push(row); ids.push(String(t.id)); }

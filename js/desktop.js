@@ -1,6 +1,6 @@
 /* Bản laptop: 6 tab — Tổng quan · Thêm chi tiêu · Ngân sách · Ngày lương · Quỹ & tiết kiệm · Lịch sử. Không cuộn trang. */
 (function () {
-  const D = { tab: 'dash', M: null, type: 'chi', cat: null, manual: false, editId: null, hPage: 0, hq: '', hc: '' };
+  const D = { tab: 'dash', M: null, type: 'chi', cat: null, manual: false, pay: null, dv: 'cat', editId: null, hPage: 0, hq: '', hc: '' };
   const st = () => Store.st;
   let root;
   const TABS = [['dash', '📊', 'Tổng quan'], ['add', '➕', 'Thêm chi tiêu'], ['budget', '🎯', 'Ngân sách'], ['pay', '💸', 'Ngày lương'], ['fund', '🐷', 'Quỹ & tiết kiệm'], ['hist', '🧾', 'Lịch sử']];
@@ -27,7 +27,7 @@
       <div class="card kpi" style="grid-column:span 3"><div class="lab">🧮 Còn được chi</div><div class="val" style="${left < 0 ? 'color:var(--crit)' : ''}">${CT.vnd(left)}</div><div class="sub">${isCur ? `Chi linh hoạt còn ~${CT.short(vl / dl)}/ngày (${dl} ngày)` : `Chi linh hoạt còn ${CT.short(vl)}`}</div>${payNote}</div>
       <div class="card kpi save2" style="grid-column:span 3"><div class="lab">🐷 Tiết kiệm tháng này</div><div class="val">${CT.vnd(T.save)}</div><div class="sub">${Math.round(T.save / st().cfg.income * 100)}% lương → ${CT.A(st()).save}</div></div>
       <div class="card kpi" style="grid-column:span 3"><div class="lab">🎁 Hoàn tiền ${CT.A(st()).cardShort} ước tính</div><div class="val">${CT.vnd(T.cash)}</div><div class="sub">Đã quẹt ${CT.A(st()).cardShort} ${CT.short(T.uob)} / trần ${CT.short(st().cfg.cap)}${T.inn ? ' · tiền vào ' + CT.short(T.inn) : ''}</div></div>
-      <div class="card" style="grid-column:span 4"><h3>Chi theo nhóm <small>rê chuột để xem</small></h3><div class="grow" id="gDonut"></div></div>
+      <div class="card" style="grid-column:span 4"><h3>Chi theo <span class="seg sm inl"><button data-dv="cat" class="${D.dv === 'cat' ? 'on' : ''}">nhóm</button><button data-dv="pay" class="${D.dv === 'pay' ? 'on' : ''}">trả bằng</button></span></h3><div class="grow" id="gDonut"></div></div>
       <div class="card" style="grid-column:span 5"><h3>Khoản dễ lố <small>đã chi / ngân sách tháng</small></h3><div class="grow"><div class="rows">${['anngoai', 'bhx', 'me', 'xang', 'shopee', 'grabxe', 'anchoi', 'sinking'].map(id => barRow(id, m)).join('')}</div></div></div>
       <div class="card" style="grid-column:span 3"><h3>Hạn mức tuần này <small>${CT.weekRange(CT.today()).map(CT.ddmm).join(' – ')}</small></h3><div class="grow">${weekBlock()}</div></div>
       <div class="card" style="grid-column:span 7"><h3>6 tháng gần nhất <small>cột = đã chi · vạch = ngân sách</small></h3><div class="grow" id="gTrend"></div></div>
@@ -55,6 +55,7 @@
       <div style="display:grid;grid-template-columns:1fr 170px;gap:12px;margin-top:12px"><input class="inp" id="dDesc" placeholder="Mô tả — vd: grab dine out phở, bhx rau trứng, xăng" autocomplete="off"><input class="inp" id="dDate" type="date" value="${CT.today()}" max="${CT.today()}"></div>
       <div class="guess" id="dGuess"></div>
       <div class="dchips" id="dChips" style="${D.type === 'thu' ? 'display:none' : ''}">${cats.map(c => `<button class="chip" data-c="${c.id}" title="${c.name}"><b>${c.icon}</b>${c.short}</button>`).join('')}</div>
+      <div id="dPay" style="margin-top:10px;${D.type === 'thu' ? 'display:none' : ''}"></div>
       <button class="savebtn" id="dSave">${D.editId ? 'Lưu thay đổi' : D.type === 'thu' ? 'Lưu tiền vào' : 'Lưu khoản chi'}</button></div>
       <div class="card" style="display:flex;flex-direction:column"><h3>Gần đây <small id="dToday"></small></h3><div class="grow" id="gList" style="overflow:auto"></div></div></div>` };
   }
@@ -62,10 +63,11 @@
     const amt = root.querySelector('#dAmt'), desc = root.querySelector('#dDesc');
     const upd = () => {
       if (!D.manual) D.cat = CT.guessCat(st(), desc.value);
-      const g = root.querySelector('#dGuess'), c = D.cat && CT.cat(st(), D.cat);
+      const g = root.querySelector('#dGuess'), c = D.cat && CT.cat(st(), D.cat), eff = D.pay || (c && c.src) || '';
+      const pr = root.querySelector('#dPay'); pr.innerHTML = UI.payRow(eff); pr.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { D.pay = b.dataset.pay; upd(); });
       if (D.type === 'thu') { g.className = 'guess'; g.textContent = '💰 Tiền vào (hoàn tiền thẻ, thu nhập phụ…) — không tính vào chi tiêu.'; }
       else if (c) { const left = c.weekly ? c.weekly - CT.weekSpent(st(), c.id, CT.today()) : CT.budgetOf(st(), c, CT.ym(CT.today())) - CT.spentOf(st(), c.id, CT.ym(CT.today()));
-        g.className = 'guess'; g.innerHTML = `${D.manual ? '✋ Bạn chọn' : '🤖 Tự nhận'}: <b>&nbsp;${c.icon} ${c.name}</b>&nbsp;· ${c.src} · ${c.weekly ? 'tuần' : 'tháng'} này còn <b>&nbsp;${CT.short(left)}</b>`; }
+        g.className = 'guess'; g.innerHTML = `${D.manual ? '✋ Bạn chọn' : '🤖 Tự nhận'}: <b>&nbsp;${c.icon} ${c.name}</b>&nbsp;· ${eff} · ${c.weekly ? 'tuần' : 'tháng'} này còn <b>&nbsp;${CT.short(left)}</b>`; }
       else { g.className = 'guess unk'; g.textContent = desc.value ? '❓ Chưa nhận ra — chọn danh mục bên dưới' : 'Gõ mô tả, app tự đoán danh mục.'; }
       root.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === D.cat));
     };
@@ -78,9 +80,10 @@
       const a = CT.parseAmount(amt.value); if (!a) { UI.toast('Nhập số tiền trước nhé'); amt.focus(); return; }
       if (D.type === 'chi' && !D.cat) { UI.toast('Chọn danh mục cho khoản này'); return; }
       const date = root.querySelector('#dDate').value || CT.today();
-      if (D.editId) { Store.updateTx(D.editId, { amount: a, desc: desc.value.trim(), date, cat: D.type === 'thu' ? 'thu' : D.cat, type: D.type }); UI.toast('Đã sửa ' + CT.vnd(a)); D.editId = null; }
-      else UI.saveEntry({ amount: a, desc: desc.value.trim(), cat: D.cat, type: D.type, date });
-      D.cat = null; D.manual = false; render(); setTimeout(() => root.querySelector('#dAmt') && root.querySelector('#dAmt').focus(), 30);
+      const c = D.cat && CT.cat(st(), D.cat), pay = D.type === 'thu' ? '' : (D.pay || (c && c.src) || '');
+      if (D.editId) { Store.updateTx(D.editId, { amount: a, desc: desc.value.trim(), date, cat: D.type === 'thu' ? 'thu' : D.cat, type: D.type, pay }); UI.toast('Đã sửa ' + CT.vnd(a)); D.editId = null; }
+      else UI.saveEntry({ amount: a, desc: desc.value.trim(), cat: D.cat, type: D.type, date, pay });
+      D.cat = null; D.manual = false; D.pay = null; render(); setTimeout(() => root.querySelector('#dAmt') && root.querySelector('#dAmt').focus(), 30);
     };
     root.querySelector('#dSave').onclick = save;
     [amt, desc, root.querySelector('#dDate')].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') save(); }));
@@ -149,32 +152,32 @@
     const el = root.querySelector('#gHist'); if (!el) return;
     const items = CT.live(st()).filter(t => CT.ym(t.date) === D.M && (!D.hq || (t.desc || '').toLowerCase().includes(D.hq.toLowerCase())) && (!D.hc || t.cat === D.hc)).sort((a, b) => b.date.localeCompare(a.date) || (b.updated || 0) - (a.updated || 0));
     const per = Math.max(5, Math.floor((el.clientHeight - 36) / 40)), pages = Math.max(1, Math.ceil(items.length / per)); D.hPage = Math.min(D.hPage, pages - 1);
-    el.innerHTML = items.length ? `<table class="tx"><tr><th>Ngày</th><th>Mô tả</th><th>Danh mục</th><th>Nguồn</th><th class="r">Số tiền</th><th></th></tr>${items.slice(D.hPage * per, D.hPage * per + per).map(t => {
-      const c = t.type === 'thu' ? { icon: '💰', name: 'Tiền vào', src: '—' } : CT.cat(st(), t.cat) || { icon: '❓', name: '?', src: '' };
-      return `<tr><td>${CT.ddmm(t.date)}</td><td class="d">${CT.esc(t.desc)}</td><td>${c.icon} ${c.name}</td><td class="muted">${c.src}</td><td class="r" style="font-weight:650;${t.type === 'thu' ? 'color:var(--good-ink)' : ''}">${t.type === 'thu' ? '+' : ''}${CT.vnd(t.amount)}</td>
+    el.innerHTML = items.length ? `<table class="tx"><tr><th>Ngày</th><th>Mô tả</th><th>Danh mục</th><th>Trả bằng</th><th class="r">Số tiền</th><th></th></tr>${items.slice(D.hPage * per, D.hPage * per + per).map(t => {
+      const c = t.type === 'thu' ? { icon: '💰', name: 'Tiền vào' } : CT.cat(st(), t.cat) || { icon: '❓', name: '?' };
+      return `<tr><td>${CT.ddmm(t.date)}</td><td class="d">${CT.esc(t.desc)}</td><td>${c.icon} ${c.name}</td><td class="muted">${t.type === 'thu' ? '—' : CT.esc(CT.srcOf(st(), t))}</td><td class="r" style="font-weight:650;${t.type === 'thu' ? 'color:var(--good-ink)' : ''}">${t.type === 'thu' ? '+' : ''}${CT.vnd(t.amount)}</td>
         <td class="r">${t.tick ? '' : `<button class="x" data-edit="${t.id}" title="Sửa">✎</button>`}<button class="x" data-del="${t.id}" title="Xoá">✕</button></td></tr>`; }).join('')}</table>` : '<div class="empty">Không có giao dịch nào trong tháng này</div>';
     const sum = items.filter(t => t.type !== 'thu').reduce((s, t) => s + t.amount, 0);
     root.querySelector('#gPager').innerHTML = `<span>${items.length} giao dịch · chi ${CT.vnd(sum)}</span><span style="flex:1"></span><button class="btn" data-pg="-1" ${D.hPage ? '' : 'disabled'}>‹</button><span>Trang ${D.hPage + 1}/${pages}</span><button class="btn" data-pg="1" ${D.hPage < pages - 1 ? '' : 'disabled'}>›</button>`;
     root.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { D.hPage += +b.dataset.pg; drawHist(); });
     root.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const t = st().tx.find(x => x.id === b.dataset.del); if (t && confirm(`Xoá "${t.desc}" ${CT.vnd(t.amount)}?`)) { Store.deleteTx(t.id); UI.toast('Đã xoá'); } });
-    root.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const t = st().tx.find(x => x.id === b.dataset.edit); Object.assign(D, { tab: 'add', editId: t.id, type: t.type, cat: t.type === 'thu' ? null : t.cat, manual: true, pre: t }); render(); });
+    root.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const t = st().tx.find(x => x.id === b.dataset.edit); Object.assign(D, { tab: 'add', editId: t.id, type: t.type, cat: t.type === 'thu' ? null : t.cat, manual: true, pay: t.pay || null, pre: t }); render(); });
   }
 
   /* ---------- biểu đồ (vẽ theo kích thước thật) ---------- */
   function draw() {
     const m = D.M;
     const dn = root.querySelector('#gDonut');
-    if (dn) { const data = UI.groupData(m); const size = Math.max(90, Math.min(dn.clientHeight - 4, dn.clientWidth * 0.42));
+    if (dn) { const data = D.dv === 'pay' ? UI.payData(m) : UI.groupData(m); const size = Math.max(90, Math.min(dn.clientHeight - 4, dn.clientWidth * 0.42));
       dn.innerHTML = data.length ? `<div class="donutwrap">${UI.donutSvg(data, size, true)}${UI.legend(data)}</div>` : '<div class="empty">Chưa có khoản chi nào tháng này</div>'; }
     const tr = root.querySelector('#gTrend'); if (tr) drawTrend(tr, m);
     const pj = root.querySelector('#gProj'); if (pj) drawProj(pj, m);
     const rc = root.querySelector('#gRecent');
     if (rc) { const items = CT.live(st()).filter(t => CT.ym(t.date) === m).sort((a, b) => b.date.localeCompare(a.date) || (b.updated || 0) - (a.updated || 0)); const n = Math.max(1, Math.floor(rc.clientHeight / 53));
       rc.innerHTML = items.slice(0, n).map(t => UI.liHTML(t, { date: true })).join('') || '<div class="empty">Chưa có giao dịch</div>';
-      rc.querySelectorAll('[data-tx]').forEach(b => b.onclick = () => UI.txSheet(b.dataset.tx, t => { Object.assign(D, { tab: 'add', editId: t.id, type: t.type, cat: t.type === 'thu' ? null : t.cat, manual: true, pre: t }); render(); })); }
+      rc.querySelectorAll('[data-tx]').forEach(b => b.onclick = () => UI.txSheet(b.dataset.tx, t => { Object.assign(D, { tab: 'add', editId: t.id, type: t.type, cat: t.type === 'thu' ? null : t.cat, manual: true, pay: t.pay || null, pre: t }); render(); })); }
     const gl = root.querySelector('#gList');
     if (gl) { gl.innerHTML = CT.live(st()).sort((a, b) => b.date.localeCompare(a.date) || (b.updated || 0) - (a.updated || 0)).slice(0, 30).map(t => UI.liHTML(t, { date: true })).join('') || '<div class="empty">Chưa có giao dịch</div>';
-      gl.querySelectorAll('[data-tx]').forEach(b => b.onclick = () => UI.txSheet(b.dataset.tx, t => { Object.assign(D, { editId: t.id, type: t.type, cat: t.type === 'thu' ? null : t.cat, manual: true, pre: t }); render(); }));
+      gl.querySelectorAll('[data-tx]').forEach(b => b.onclick = () => UI.txSheet(b.dataset.tx, t => { Object.assign(D, { editId: t.id, type: t.type, cat: t.type === 'thu' ? null : t.cat, manual: true, pay: t.pay || null, pre: t }); render(); }));
       const td = root.querySelector('#dToday'); const ts = CT.live(st()).filter(t => t.date === CT.today() && t.type !== 'thu').reduce((s, t) => s + t.amount, 0); if (td) td.textContent = 'hôm nay chi ' + CT.short(ts); }
     drawHist();
   }
@@ -225,6 +228,7 @@
     const v = { dash: vDash, add: vAdd, budget: vBudget, pay: vPay, fund: vFund, hist: vHist }[D.tab]();
     const tab = root.querySelector('#dTab'); tab.style.cssText = GRID[D.tab]; tab.innerHTML = v.html; D._lastTab = D.tab;
     tab.querySelectorAll('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); D.tab = a.dataset.go; render(); });
+    tab.querySelectorAll('[data-dv]').forEach(b => b.onclick = () => { D.dv = b.dataset.dv; render(); });
     tab.querySelectorAll('[data-rep]').forEach(a => a.onclick = e => { e.preventDefault(); UI.report(a.dataset.rep); });
     tab.querySelectorAll('[data-eb]').forEach(b => b.onclick = () => UI.editBudget(b.dataset.eb, D.M));
     tab.querySelectorAll('[data-tick]').forEach(b => b.onclick = () => { const on = Store.toggleTick(b.dataset.tick, D.M); UI.toast(on ? `✓ Đã trả ${CT.cat(st(), b.dataset.tick).short} — good job ${CT.name(st())}! 💪` : 'Đã bỏ tick'); });
