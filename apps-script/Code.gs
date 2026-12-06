@@ -3,7 +3,7 @@
 var TZ = 'Asia/Ho_Chi_Minh';
 var TX_SHEET = 'Giao dịch', CFG_SHEET = 'Cài đặt';
 var TX_HEAD = ['id', 'Ngày', 'Số tiền', 'Mô tả', 'Danh mục', 'Mã danh mục', 'Chi/Thu', 'Tick tháng', 'Cập nhật', 'Đã xoá', 'Trả bằng'];
-var APP_URL = 'https://lsenm.github.io/chi-tieu/';
+var APP_URL = 'https://lsenm.github.io/grafin/';
 
 /* ======================= SETUP ======================= */
 function setup() {

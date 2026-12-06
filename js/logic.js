@@ -1,7 +1,7 @@
 /* Lõi tính toán — dùng chung cho trang app và service worker (thông báo 21:00). Không có DOM ở đây. */
 (function (G) {
   const CT = {};
-  CT.VERSION = '1.2.0';
+  CT.VERSION = '2.0.0';
 
   /* ---------- Cấu hình mặc định (chốt trong phỏng vấn 06/12/2026) ---------- */
   CT.GROUPS = [
@@ -89,11 +89,11 @@
   CT.totals = (st, m) => {
     const budget = st.cfg.cats.reduce((s, c) => s + CT.budgetOf(st, c, m), 0);
     const sp = CT.spends(st, m), spent = sp.reduce((s, t) => s + t.amount, 0);
-    let uob = 0, cash = 0;
+    let cardSpent = 0, cash = 0;
     const card = CT.A(st).card;
-    sp.forEach(t => { if (CT.srcOf(st, t) !== card) return; const c = CT.cat(st, t.cat); uob += t.amount; cash += t.amount * (c ? c.cb || 0 : 0); });
+    sp.forEach(t => { if (CT.srcOf(st, t) !== card) return; const c = CT.cat(st, t.cat); cardSpent += t.amount; cash += t.amount * (c ? c.cb || 0 : 0); });
     const inn = CT.live(st).filter(t => t.type === 'thu' && CT.ym(t.date) === m).reduce((s, t) => s + t.amount, 0);
-    return { budget, spent, save: st.cfg.income - budget, uob, cash, inn };
+    return { budget, spent, save: st.cfg.income - budget, cardSpent, cash, inn };
   };
   CT.weekSpent = (st, id, dateStr) => { const [a, b] = CT.weekRange(dateStr); return CT.live(st).filter(t => t.type !== 'thu' && t.cat === id && t.date >= a && t.date <= b).reduce((s, t) => s + t.amount, 0); };
   CT.rollBal = (st, c, m) => {
@@ -130,12 +130,13 @@
   CT.payPlan = (st, m) => {
     const by = src => st.cfg.cats.filter(c => c.src === src).map(c => ({ c, b: CT.budgetOf(st, c, m) })).filter(x => x.b > 0);
     const sum = a => a.reduce((s, x) => s + x.b, 0), T = CT.totals(st, m), A = CT.A(st);
-    return [
-      { k: 'save', n: 1, title: A.save, amt: T.save, hex: '#008a6d', items: ['Mở 1 sổ mới kỳ hạn 6 tháng (~6,6%/năm)'] },
-      { k: 'phu', n: 2, title: `${A.phu}: trả thẻ + dự phòng`, amt: sum(by(A.card)) + sum(by(A.phu)), hex: '#ee7fac', items: [`Giữ để trả ${A.card} cuối kỳ: ${CT.short(sum(by(A.card)))}`, ...by(A.phu).map(x => `${x.c.name}: ${CT.short(x.b)}`)] },
-      { k: 'deb', n: 3, title: `${A.deb}: khoản trả bằng tài khoản`, amt: sum(by(A.deb)), hex: '#257de0', items: by(A.deb).map(x => `${x.c.name}: ${CT.short(x.b)}`) },
-      { k: 'sea', n: 4, title: `Giữ lại ${A.sea}`, amt: sum(by(A.sea)), hex: '#f47230', items: by(A.sea).map(x => `${x.c.name}: ${CT.short(x.b)}`) }
-    ];
+    const card = sum(by(A.card)), phu = by(A.phu), cardLine = `Giữ để trả ${A.card} cuối kỳ: ${CT.short(card)}`, line = x => `${x.c.name}: ${CT.short(x.b)}`;
+    // Không còn khoản nào dùng tài khoản phụ → gộp tiền trả thẻ vào tài khoản chi tiêu, ngày lương bớt 1 bước.
+    const steps = [{ k: 'save', title: A.save, amt: T.save, hex: '#0b6b50', items: ['Mở 1 sổ mới kỳ hạn 6 tháng (~6,6%/năm)'] }];
+    if (phu.length) steps.push({ k: 'phu', title: `${A.phu}: trả thẻ + dự phòng`, amt: card + sum(phu), hex: '#ee7fac', items: [cardLine, ...phu.map(line)] });
+    steps.push({ k: 'deb', title: phu.length ? `${A.deb}: khoản trả bằng tài khoản` : `${A.deb}: trả thẻ + khoản cố định`, amt: sum(by(A.deb)) + (phu.length ? 0 : card), hex: '#257de0', items: [...(phu.length ? [] : [cardLine]), ...by(A.deb).map(line)] });
+    steps.push({ k: 'sea', title: `Giữ lại ${A.sea}`, amt: sum(by(A.sea)), hex: '#f2a600', items: by(A.sea).map(line) });
+    return steps.map((p, i) => Object.assign(p, { n: i + 1 }));
   };
   /** Tháng mà thẻ "ngày lương" đang nói tới (lương về trước ngày 1 → từ ngày 25 là kế hoạch tháng sau). Trả null nếu không phải mùa lương. */
   CT.paydayMonth = (st, dateStr) => {
