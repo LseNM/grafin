@@ -44,12 +44,14 @@
     coin: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.6 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5',
     info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
     more: 'M5 12h.01M12 12h.01M19 12h.01',
-    arrowR: 'M5 12h14M13 6l6 6-6 6'
+    arrowR: 'M5 12h14M13 6l6 6-6 6',
+    signal: 'M5 20v-3M10 20v-7M15 20V9M20 20V5',
+    box: 'M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5zM3.5 7.5 12 12l8.5-4.5M12 12v9'
   };
   const IC = {};
   IC.svg = (n, s = 20, sw = 1.8) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n] || P.more}"/></svg>`;
   /* icon cho từng danh mục: theo mã, rồi theo nhóm; mã lạ dùng chữ cái đầu */
-  const BY_CAT = { nha: 'home', tragop: 'phone', anngoai: 'food', bhx: 'basket', me: 'heart', xang: 'fuel', grabxe: 'car', shopee: 'bag', anchoi: 'spark', sinking: 'shield', sub: 'repeat', thu: 'coin' };
+  const BY_CAT = { nha: 'home', tragop: 'phone', anngoai: 'food', bhx: 'basket', me: 'heart', xang: 'fuel', grabxe: 'car', shopee: 'bag', anchoi: 'spark', sinking: 'shield', khac: 'box', data4g: 'signal', sub: 'repeat', thu: 'coin' };
   const BY_GROUP = { sub: 'repeat', fixed: 'home', food: 'food', shop: 'bag', fund: 'piggy' };
   IC.catName = c => !c ? 'more' : BY_CAT[c.id] || BY_GROUP[c.group] || null;
   /** Ô icon danh mục: nền nhạt theo màu nhóm, nét theo màu nhóm. */

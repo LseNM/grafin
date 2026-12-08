@@ -1,7 +1,7 @@
 /* Lõi tính toán — dùng chung cho trang app và service worker (thông báo 21:00). Không có DOM ở đây. */
 (function (G) {
   const CT = {};
-  CT.VERSION = '2.0.1';
+  CT.VERSION = '2.1.0';
 
   /* ---------- Cấu hình mặc định (chốt trong phỏng vấn 06/12/2026) ---------- */
   CT.GROUPS = [
@@ -25,10 +25,11 @@
       { id: 'xang', icon: '⛽', name: 'Xăng', short: 'Xăng', group: 'shop', budget: 0, src: 'Tài khoản chi tiêu', cb: 0 },
       { id: 'grabxe', icon: '🛵', name: 'Xe công nghệ', short: 'Xe', group: 'shop', budget: 0, src: 'Thẻ tín dụng', cb: 0 },
       { id: 'shopee', icon: '🛒', name: 'Mua sắm cá nhân', short: 'Mua sắm', group: 'shop', budget: 0, src: 'Tài khoản chi tiêu', cb: 0 },
+      { id: 'khac', icon: '📦', name: 'Chi tiêu khác', short: 'Khác', group: 'shop', budget: 0, src: 'Tài khoản chi tiêu', cb: 0, pool: true },
       { id: 'anchoi', icon: '🎉', name: 'Ăn chơi / tự thưởng', short: 'Ăn chơi', group: 'fund', budget: 0, src: 'Tài khoản lương', cb: 0, roll: true },
       { id: 'sinking', icon: '🛟', name: 'Dự phòng (Sinking Fund)', short: 'Dự phòng', group: 'fund', budget: 0, src: 'Tài khoản dự phòng', cb: 0, roll: true }
     ],
-    quick: ['anngoai', 'bhx', 'grabxe', 'shopee', 'anchoi', 'xang', 'sinking'],
+    quick: ['anngoai', 'bhx', 'grabxe', 'shopee', 'anchoi', 'xang', 'khac'],
     adj: [],
     kw: ['ăn=anngoai', 'cơm=anngoai', 'phở=anngoai', 'bún=anngoai', 'cafe=anngoai', 'cà phê=anngoai', 'trà sữa=anngoai', 'grab=grabxe', 'grabfood=anngoai', 'dine out=anngoai',
       'shopee=shopee', 'lazada=shopee', 'đi chợ=bhx', 'rau=bhx', 'trứng=bhx', 'sữa=bhx', 'trà sữa=anngoai', 'điện=nha', 'nước=nha', 'tiền nhà=nha', 'xăng=xang',
@@ -62,6 +63,7 @@
   CT.addM = (ym, k) => { let [y, m] = ym.split('-').map(Number); m += k; y += Math.floor((m - 1) / 12); m = ((m - 1) % 12 + 12) % 12 + 1; return `${y}-${pad(m)}`; };
   CT.mDiff = (a, b) => { const [y1, m1] = a.split('-').map(Number), [y2, m2] = b.split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1); };
   CT.mLabel = ym => { const [y, m] = ym.split('-'); return `Tháng ${Number(m)}/${y}`; };
+  CT.mN = ym => 'Tháng ' + Number(ym.slice(5, 7));
   CT.mShort = ym => { const [y, m] = ym.split('-'); return `T${Number(m)}/${y.slice(2)}`; };
   CT.ddmm = s => s.slice(8, 10) + '/' + s.slice(5, 7);
   CT.daysInMonth = ym => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
@@ -102,7 +104,9 @@
     const sp = CT.live(st).filter(t => t.type !== 'thu' && t.cat === c.id && CT.ym(t.date) >= st.cfg.start && CT.ym(t.date) <= m).reduce((s, t) => s + t.amount, 0);
     return b - sp;
   };
-  CT.status = (sp, b) => {
+  /** c.pool = khoản không có hạn mức riêng (vd "Khác"): tiêu bao nhiêu thì trừ thẳng vào phần còn được tiêu của cả tháng. */
+  CT.status = (sp, b, c) => {
+    if (c && c.pool && !b) return null;
     if (!b && !sp) return null;
     if (sp > b) return { k: 'crit', t: '⛔ Lố' };
     if (sp === b) return { k: 'good', t: '✓ Đủ' };
@@ -110,7 +114,7 @@
     return { k: 'good', t: '✓ OK' };
   };
   CT.groupStatus = (st, g, m) => {
-    const cs = st.cfg.cats.filter(c => c.group === g.id);
+    const all = st.cfg.cats.filter(c => c.group === g.id), cs = all.filter(c => !(c.pool && !CT.budgetOf(st, c, m)));
     const b = cs.reduce((s, c) => s + CT.budgetOf(st, c, m), 0), sp = cs.reduce((s, c) => s + CT.spentOf(st, c.id, m), 0);
     if (cs.every(c => c.tick)) {
       const act = cs.filter(c => CT.budgetOf(st, c, m) > 0), paid = act.filter(c => CT.isTicked(st, c.id, m)).length;
@@ -123,6 +127,20 @@
   CT.parseKw = st => String(st.cfg.kw || '').split('\n').map(l => l.split('=')).filter(p => p.length === 2)
     .map(([k, v]) => [k.trim().toLowerCase(), v.trim()]).filter(([k, v]) => k && CT.cat(st, v));
   CT.guessCat = (st, desc) => { const d = String(desc).toLowerCase(); let hit = null; if (!d) return null; for (const [k, v] of CT.parseKw(st)) if (d.includes(k)) hit = v; return hit; };
+  /** Phần còn được tiêu của cả tháng mà vẫn giữ đúng tiết kiệm mục tiêu.
+   *  left   = lương − tiết kiệm mục tiêu − đã tiêu  (= ngân sách − đã tiêu)
+   *  unpaid = khoản cố định (có ô tick) chưa trả hết → chừa ra trước
+   *  free   = left − unpaid  → chia đều cho số ngày còn lại (days). */
+  CT.pool = (st, m, dateStr, countToday) => {
+    const T = CT.totals(st, m);
+    const unpaid = st.cfg.cats.filter(c => c.tick).reduce((s, c) => s + Math.max(0, CT.budgetOf(st, c, m) - CT.spentOf(st, c.id, m)), 0);
+    const left = T.budget - T.spent, free = left - unpaid;
+    const days = CT.ym(dateStr) === m ? CT.daysInMonth(m) - Number(dateStr.slice(8)) + (countToday ? 1 : 0) : 0;
+    return { spent: T.spent, target: T.save, left, unpaid, free, days, perDay: days > 0 ? free / days : 0 };
+  };
+  CT.poolLine = P => P.free < 0
+    ? `Đã lố ${CT.short(-P.free)} so với mục tiêu: tiết kiệm tháng này còn ~${CT.short(P.target + P.free)} nếu không tiêu thêm.`
+    : `Để giữ tiết kiệm ${CT.short(P.target)}: ${P.days ? `~${CT.short(P.perDay)}/ngày cho ${P.days} ngày còn lại` : 'hết tháng rồi'}${P.unpaid ? ` (đã chừa ${CT.short(P.unpaid)} cho khoản cố định chưa trả)` : ''}.`;
   CT.varIds = ['anngoai', 'bhx', 'me', 'xang', 'grabxe', 'shopee'];
   CT.varLeft = (st, m) => CT.varIds.reduce((s, id) => { const c = CT.cat(st, id); return c ? s + Math.max(0, CT.budgetOf(st, c, m) - CT.spentOf(st, id, m)) : s; }, 0);
 
@@ -162,7 +180,9 @@
     const m = CT.ym(t.date);
     let lim, used, scope;
     if (c.weekly) { lim = c.weekly; used = CT.weekSpent(st, c.id, t.date); scope = 'tuần này'; }
-    else { lim = CT.budgetOf(st, c, m); used = CT.spentOf(st, c.id, m); scope = 'tháng này'; if (!lim) return null; }
+    else { lim = CT.budgetOf(st, c, m); used = CT.spentOf(st, c.id, m); scope = 'tháng này';
+      if (!lim && c.pool) { const P = CT.pool(st, m, t.date, true); return nm(st, { tag: 'pool', title: `${c.icon} ${c.short} ${CT.short(t.amount)} · tháng này còn được tiêu ${CT.short(Math.max(0, P.free))}`, body: CT.poolLine(P) }); }
+      if (!lim) return null; }
     const left = lim - used, before = used - t.amount, seed = Number(String(t.amount).slice(-3)) + used;
     if (used > lim) return nm(st, { tag: 'over-' + c.id, title: `⛔ ${c.short} ${scope} lố ${CT.short(-left)} rồi {n} ơi`, body: `${CT.short(used)} / ${CT.short(lim)}. ${pick(H.soft, seed)}` });
     if (used >= 0.8 * lim && before < 0.8 * lim) return nm(st, { tag: 'warn-' + c.id, title: `⚠️ Heads up {n}! ${c.short} ${scope} còn ${CT.short(left)} thôi`, body: `Đã dùng ${CT.short(used)} / ${CT.short(lim)} 👀 Mình tiết chế xíu nha!` });
@@ -180,15 +200,17 @@
     if (dow === 0) return CT.weekMsg(st, d, seed);
     const today = CT.live(st).filter(t => t.type !== 'thu' && t.date === d && !t.tick).reduce((s, t) => s + t.amount, 0);
     const lines = ['anngoai', 'bhx'].map(id => { const c = CT.cat(st, id); if (!c || !c.weekly) return ''; const l = c.weekly - CT.weekSpent(st, id, d); return `${c.icon} ${c.short} ${l < 0 ? 'lố ' + CT.short(-l) : 'còn ' + CT.short(l)}`; }).filter(Boolean);
-    const vl = CT.varLeft(st, m);
-    return nm(st, { tag: 'nightly', title: today ? `🌙 Hôm nay {n} chi ${CT.short(today)}` : `🌙 Hôm nay {n} chưa tiêu đồng nào! ${pick(H.cheer, seed)}`,
-      body: `Tuần này: ${lines.join(' · ')}. Cả tháng còn ${CT.short(vl)} cho chi tiêu linh hoạt.` });
+    const P = CT.pool(st, m, d, false);
+    const title = P.free < 0 ? `⛔ ${CT.mN(m)}: đã tiêu ${CT.short(P.spent)} · lố ${CT.short(-P.free)}` : `🌙 ${CT.mN(m)}: đã tiêu ${CT.short(P.spent)} · còn được tiêu ${CT.short(P.free)}`;
+    return nm(st, { tag: 'nightly', title,
+      body: `${today ? `Hôm nay chi ${CT.short(today)}.` : `Hôm nay {n} chưa tiêu đồng nào! ${pick(H.cheer, seed)}`} ${CT.poolLine(P)}${lines.length ? ` Tuần này: ${lines.join(' · ')}.` : ''}` });
   };
   CT.weekMsg = (st, d, seed) => {
+    const P = CT.pool(st, CT.ym(d), d, false), mline = ` | ${CT.mN(CT.ym(d))}: đã tiêu ${CT.short(P.spent)}, ${P.free < 0 ? 'lố ' + CT.short(-P.free) : 'còn được tiêu ' + CT.short(P.free)}.`;
     const res = ['anngoai', 'bhx'].map(id => { const c = CT.cat(st, id); return c && c.weekly ? { c, sp: CT.weekSpent(st, id, d), lim: c.weekly } : null; }).filter(Boolean);
     const over = res.filter(r => r.sp > r.lim), saved = res.reduce((s, r) => s + Math.max(0, r.lim - r.sp), 0);
-    if (!over.length) return nm(st, { tag: 'week', title: `🎉 ${pick(H.big, seed)} Cả tuần không lố đồng nào!`, body: `${res.map(r => `${r.c.short} ${CT.short(r.sp)}/${CT.short(r.lim)}`).join(' · ')}. Dư ${CT.short(saved)} — you're crushing it! 🙌` });
-    return nm(st, { tag: 'week', title: `📊 Tổng kết tuần của {n}`, body: `${over.map(r => `${r.c.short} lố ${CT.short(r.sp - r.lim)}`).join(', ')}. ${pick(H.soft, seed)} Tuần mới mình làm lại thật đẹp nha 💪` });
+    if (!over.length) return nm(st, { tag: 'week', title: `🎉 ${pick(H.big, seed)} Cả tuần không lố đồng nào!`, body: `${res.map(r => `${r.c.short} ${CT.short(r.sp)}/${CT.short(r.lim)}`).join(' · ')}. Dư ${CT.short(saved)} — you're crushing it! 🙌${mline}` });
+    return nm(st, { tag: 'week', title: `📊 Tổng kết tuần của {n}`, body: `${over.map(r => `${r.c.short} lố ${CT.short(r.sp - r.lim)}`).join(', ')}. ${pick(H.soft, seed)} Tuần mới mình làm lại thật đẹp nha 💪${mline}` });
   };
   CT.report = (st, m) => {
     const T = CT.totals(st, m), prev = CT.totals(st, CT.addM(m, -1));

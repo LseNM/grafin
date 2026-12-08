@@ -20,12 +20,12 @@
   /* ---------- TỔNG QUAN ---------- */
   function vDash() {
     const m = D.M, T = CT.totals(st(), m), left = T.budget - T.spent, isCur = m === CT.ym(CT.today());
-    const vl = CT.varLeft(st(), m), dl = isCur ? CT.daysInMonth(m) - Number(CT.today().slice(8)) + 1 : 0;
+    const vl = CT.varLeft(st(), m), P = CT.pool(st(), m, CT.today(), true);
     const pm = CT.paydayMonth(st(), CT.today()), payNote = isCur && pm ? ` · <a href="#" data-go="pay">mùa lương</a>` : '', A = CT.A(st()), pct = T.budget ? T.spent / T.budget * 100 : 0;
     return { cls: 'dash', html: `
       <div class="kstrip" style="grid-column:1 / -1">
         <div class="kpi"><div class="lab">Đã chi ${CT.mLabel(m).toLowerCase()}</div><div class="val">${CT.num(T.spent)}<small>₫</small></div><div class="sub">Ngân sách <b>${CT.short(T.budget)}</b> · ${Math.round(pct)}%</div><div class="meter"><i style="width:${Math.min(100, pct)}%"></i></div></div>
-        <div class="kpi"><div class="lab">${I('wallet', 16)}Còn được chi</div><div class="val" style="${left < 0 ? 'color:var(--crit-ink)' : ''}">${CT.num(left)}<small>₫</small></div><div class="sub">${isCur ? `Linh hoạt ~<b>${CT.short(vl / dl)}</b>/ngày · ${dl} ngày` : `Linh hoạt còn <b>${CT.short(vl)}</b>`}${payNote}</div></div>
+        <div class="kpi"><div class="lab">${I('wallet', 16)}Còn được chi</div><div class="val" style="${left < 0 ? 'color:var(--crit-ink)' : ''}">${CT.num(left)}<small>₫</small></div><div class="sub">${isCur ? (P.free < 0 ? `Lố mục tiêu tiết kiệm <b>${CT.short(-P.free)}</b>` : `~<b>${CT.short(P.perDay)}</b>/ngày · ${P.days} ngày${P.unpaid ? ` · chừa ${CT.short(P.unpaid)} khoản cố định` : ''}`) : `Linh hoạt còn <b>${CT.short(vl)}</b>`}${payNote}</div></div>
         <div class="kpi"><div class="lab">${I('sprout', 16)}Tiết kiệm tháng này</div><div class="val gold">${CT.num(T.save)}<small>₫</small></div><div class="sub"><b>${Math.round(T.save / st().cfg.income * 100)}%</b> lương → ${CT.esc(A.save)}</div></div>
         <div class="kpi"><div class="lab">${I('gift', 16)}Hoàn tiền ${CT.esc(A.cardShort)} ước tính</div><div class="val">${CT.num(T.cash)}<small>₫</small></div><div class="sub">Đã quẹt <b>${CT.short(T.cardSpent)}</b> / trần ${CT.short(st().cfg.cap)}${T.inn ? ' · tiền vào ' + CT.short(T.inn) : ''}</div></div></div>
       <div class="card" style="grid-column:span 4"><div class="ph">Chi theo<span class="sub"><span class="seg sm"><button data-dv="cat" class="${D.dv === 'cat' ? 'on' : ''}">Nhóm</button><button data-dv="pay" class="${D.dv === 'pay' ? 'on' : ''}">Trả bằng</button></span></span></div><div class="grow" id="gDonut"></div></div>
@@ -36,7 +36,7 @@
   }
   function barRow(id, m) {
     const c = CT.cat(st(), id); if (!c) return '';
-    const b = CT.budgetOf(st(), c, m), sp = CT.spentOf(st(), id, m), s = CT.status(sp, b);
+    const b = CT.budgetOf(st(), c, m), sp = CT.spentOf(st(), id, m), s = CT.status(sp, b, c);
     return `<div class="brow" data-tip="<b>${CT.esc(c.name)}</b><br>Đã chi ${CT.vnd(sp)}<br>Ngân sách ${CT.vnd(b)}<br>${b - sp < 0 ? 'Lố' : 'Còn'} ${CT.vnd(Math.abs(b - sp))}">${IC.cat(c, 26)}<div class="nm">${CT.esc(c.short)}</div>${UI.tr(sp, b)}<div class="v ${s && s.k === 'crit' ? 'crit' : ''}"><b>${CT.short(sp)}</b> / ${b ? CT.short(b) : '—'}</div></div>`;
   }
   function weekBlock() {
@@ -98,13 +98,13 @@
   function vBudget() {
     const m = D.M, T = CT.totals(st(), m);
     const cards = st().cfg.cats.map(c => {
-      const b = CT.budgetOf(st(), c, m), sp = CT.spentOf(st(), c.id, m), s = CT.status(sp, b), adj = (st().cfg.adj || []).find(x => x.month === m && x.cat === c.id);
+      const b = CT.budgetOf(st(), c, m), sp = CT.spentOf(st(), c.id, m), s = CT.status(sp, b, c), adj = (st().cfg.adj || []).find(x => x.month === m && x.cat === c.id);
       const tk = c.tick && b > 0 ? CT.isTicked(st(), c.id, m) : null, g = CT.grp(c.group);
       return `<div class="card bc" data-tip="${g.name}<br>${CT.esc(c.src)}${c.cb ? ' · hoàn ' + (c.cb * 100).toLocaleString('vi-VN') + '%' : ''}${c.weekly ? '<br>Hạn mức tuần ' + CT.vnd(c.weekly) : ''}${adj ? '<br>' + CT.esc(adj.note || 'Điều chỉnh riêng tháng này') : ''}${c.roll ? '<br>Quỹ cộng dồn còn ' + CT.vnd(CT.rollBal(st(), c, m) || 0) : ''}">
         <div class="hd">${IC.cat(c, 30)}<span class="nm">${CT.esc(c.name)}</span>${tk !== null ? `<span class="st ${tk ? 'good' : 'warn'}">${tk ? 'Đã trả' : 'Chưa trả'}</span>` : s && s.k !== 'good' ? `<span class="st ${s.k}">${clean(s.t)}</span>` : ''}</div>
-        <div class="nums"><span><b>${CT.short(sp)}</b> đã chi</span><span>${b ? '/ ' + CT.short(b) : 'tạm dừng tháng này'}</span></div>
-        ${UI.tr(sp, b)}
-        <div class="meta">${tk !== null ? `<button class="tk ${tk ? 'done' : ''}" data-tick="${c.id}"><span class="box ${tk ? 'on' : ''}">${tk ? I('check', 14, 2.6) : ''}</span>${tk ? 'Đã trả' : 'Tick khi đã trả'}</button>` : `<span>${CT.esc(c.src)} · ${b - sp >= 0 ? 'còn ' + CT.short(b - sp) : 'lố ' + CT.short(sp - b)}</span>`}<button data-eb="${c.id}" title="Sửa ngân sách">${I('edit', 16)}</button></div></div>`;
+        <div class="nums"><span><b>${CT.short(sp)}</b> đã chi</span><span>${b ? '/ ' + CT.short(b) : c.pool ? 'trừ vào phần còn được tiêu' : 'tạm dừng tháng này'}</span></div>
+        ${UI.tr(sp, b, c)}
+        <div class="meta">${tk !== null ? `<button class="tk ${tk ? 'done' : ''}" data-tick="${c.id}"><span class="box ${tk ? 'on' : ''}">${tk ? I('check', 14, 2.6) : ''}</span>${tk ? 'Đã trả' : 'Tick khi đã trả'}</button>` : `<span>${CT.esc(c.src)} · ${c.pool && !b ? 'không có hạn mức riêng' : b - sp >= 0 ? 'còn ' + CT.short(b - sp) : 'lố ' + CT.short(sp - b)}</span>`}<button data-eb="${c.id}" title="Sửa ngân sách">${I('edit', 16)}</button></div></div>`;
     }).join('');
     return { cls: 'budget', html: `<div class="bsum">
       <div class="kpi"><div class="lab">Lương</div><div class="val">${CT.num(st().cfg.income)}<small>₫</small></div></div>

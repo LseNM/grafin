@@ -36,7 +36,7 @@
       <div class="seg"><button data-t="chi" class="${P.type === 'chi' ? 'on' : ''}">Khoản chi</button><button data-t="thu" class="${P.type === 'thu' ? 'on' : ''}">Tiền vào</button></div>
       <div class="amt"><div class="v ${amt ? '' : 'zero'}">${CT.num(amt)}<small>₫</small></div><div class="hint ${hk}">${hint}</div></div>
       ${P.type === 'thu' ? '' : `<div class="chips">${quick.map(chip).join('')}
-        ${other ? UI.chip(other, 'on', 'data-more') : `<button class="chip" data-more><span class="cico" style="width:30px;height:30px">${I('more', 16)}</span><span class="lbl">Khác</span></button>`}</div>${UI.payRow(eff)}`}
+        ${other ? UI.chip(other, 'on', 'data-more') : `<button class="chip" data-more><span class="cico" style="width:30px;height:30px">${I('more', 16)}</span><span class="lbl">Tất cả</span></button>`}</div>${UI.payRow(eff)}`}
       <div class="descrow"><input class="inp" id="mDesc" placeholder="Ghi chú, vd: phở" value="${CT.esc(P.desc)}" autocomplete="off">
         <label class="dbtn ${date !== CT.today() ? 'warn' : ''}" title="Đổi ngày">${I('calendar', 17)}${date === CT.today() ? 'Hôm nay' : CT.ddmm(date)}<input type="date" id="mDate" value="${date}" max="${CT.today()}"></label>
         <button class="cam" data-cam aria-label="Chụp bill">${I('camera', 20)}</button><input type="file" id="mFile" accept="image/*" capture="environment" hidden></div>
@@ -68,7 +68,7 @@
   /* ---------- TỔNG QUAN ---------- */
   function vDash() {
     const m = P.M, T = CT.totals(st(), m), left = T.budget - T.spent, today = CT.today(), isCur = m === CT.ym(today);
-    const vl = CT.varLeft(st(), m), dl = isCur ? CT.daysInMonth(m) - Number(today.slice(8)) + 1 : 0;
+    const vl = CT.varLeft(st(), m), PL = CT.pool(st(), m, today, true);
     const pm = CT.paydayMonth(st(), today), showPay = pm && isCur;
     let pay = '';
     if (showPay) {
@@ -86,7 +86,7 @@
       <div class="band"><div class="l">Đã chi ${CT.mLabel(m).toLowerCase()}</div><div class="v">${CT.num(T.spent)}<small>₫</small></div>
         <div class="m"><i class="${pct > 100 ? 'crit' : ''}" style="width:${Math.min(100, pct)}%"></i></div>
         <div class="r"><span>Ngân sách ${CT.short(T.budget)}</span><span>${left < 0 ? 'Lố' : 'Còn'} <b>${CT.short(Math.abs(left))}</b></span></div>
-        <div class="stats"><div><span>Tiết kiệm</span><b class="gold">${CT.short(T.save)}</b></div><div><span>${isCur ? 'Mỗi ngày còn' : 'Linh hoạt còn'}</span><b>${CT.short(isCur ? vl / Math.max(1, dl) : vl)}</b></div><div><span>Hoàn ${CT.esc(A.cardShort)}</span><b>${CT.short(T.cash)}</b></div></div></div>
+        <div class="stats"><div><span>Tiết kiệm</span><b class="gold">${CT.short(T.save)}</b></div><div><span>${isCur ? 'Mỗi ngày còn' : 'Linh hoạt còn'}</span><b class="${isCur && PL.free < 0 ? 'crit' : ''}">${CT.short(isCur ? PL.perDay : vl)}</b></div><div><span>Hoàn ${CT.esc(A.cardShort)}</span><b>${CT.short(T.cash)}</b></div></div></div>
       ${showRep ? `<button class="linkrow" data-rep="${lastM}">${I('file', 20)}Báo cáo ${CT.mLabel(lastM)} đã sẵn sàng${I('right', 18)}</button>` : ''}
       ${pay}
       <div class="card wk"><div class="ph">Hạn mức tuần này<span class="sub">${CT.ddmm(ws)} – ${CT.ddmm(we)}</span></div>
@@ -116,10 +116,10 @@
             <span><span class="t">${g.name}${showSt ? `<span class="st ${G.s.k}">${clean(G.s.t)}</span>` : ''}</span><span class="ds">${g.desc}</span></span>
             <span class="n">${CT.short(G.sp)}<small>/ ${CT.short(G.b)}</small></span>${I(open ? 'up' : 'down', 18)}</div>
           ${open ? `<div class="items">${cs.map(c => {
-            const b = CT.budgetOf(st(), c, m), s = CT.spentOf(st(), c.id, m), ss = CT.status(s, b), tk = c.tick && b > 0 ? CT.isTicked(st(), c.id, m) : null;
+            const b = CT.budgetOf(st(), c, m), s = CT.spentOf(st(), c.id, m), ss = CT.status(s, b, c), tk = c.tick && b > 0 ? CT.isTicked(st(), c.id, m) : null;
             return `<div class="itm ${tk ? 'done' : ''}">${tk !== null ? `<span class="box ${tk ? 'on' : ''}" data-tick="${c.id}">${tk ? I('check', 15, 2.6) : ''}</span>` : '<span style="width:0"></span>'}${IC.cat(c, 30)}
               <span class="nm" data-eb="${c.id}">${CT.esc(c.name)} ${!c.tick && ss && ss.k !== 'good' ? `<span class="st ${ss.k}">${clean(ss.t)}</span>` : ''}</span>
-              <span class="nn" data-eb="${c.id}">${CT.short(s)} / ${b ? CT.short(b) : '—'}</span>${c.tick ? '' : UI.tr(s, b)}</div>`;
+              <span class="nn" data-eb="${c.id}">${CT.short(s)} / ${b ? CT.short(b) : '—'}</span>${c.tick ? '' : UI.tr(s, b, c)}</div>`;
           }).join('')}<div class="tiny" style="padding-top:10px">${cs.some(c => c.tick) ? 'Bấm ô vuông khi đã trả. ' : ''}Bấm tên khoản để sửa ngân sách.</div></div>` : UI.tr(G.sp, G.b)}</div>`;
       }).join('');
     } else {

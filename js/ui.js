@@ -29,7 +29,7 @@
   };
 
   /* ---------- biểu đồ ---------- */
-  U.tr = (sp, b) => { const s = CT.status(sp, b), p = b ? Math.min(100, sp / b * 100) : (sp ? 100 : 0); return `<div class="track"><i class="${s && s.k !== 'good' ? s.k : ''}" style="width:${p}%"></i></div>`; };
+  U.tr = (sp, b, c) => { const s = CT.status(sp, b, c), p = b ? Math.min(100, sp / b * 100) : (sp && !(c && c.pool) ? 100 : 0); return `<div class="track"><i class="${s && s.k !== 'good' ? s.k : ''}" style="width:${p}%"></i></div>`; };
   U.groupData = m => { const sp = CT.spends(st(), m); return CT.groups(st()).map(g => ({ g, v: sp.filter(t => { const c = CT.cat(st(), t.cat); return c && c.group === g.id; }).reduce((s, t) => s + t.amount, 0) })).filter(d => d.v > 0); };
   /** Chia khoản chi theo nguồn tiền (Trả bằng) — cùng dạng dữ liệu với groupData để dùng chung donut + chú thích. */
   U.payData = m => { const sp = CT.spends(st(), m), ps = CT.pays(st()), out = ps.map(p => ({ g: { name: p.name, desc: p.name, leg: p.short, color: p.color }, v: 0 }));

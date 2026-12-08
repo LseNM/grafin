@@ -162,7 +162,7 @@ body.mob{height:100dvh}
 .band .v small{font-size:18px;font-weight:500;opacity:.7;margin-left:3px}
 .band .m{height:6px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden}
 .band .m i{display:block;height:100%;background:#fff;border-radius:99px}
-.band .m i.crit{background:#ffb4a8}
+.band .m i.crit{background:#ffb4a8} .band .stats b.crit{color:#ffb4a8}
 .band .r{display:flex;justify-content:space-between;font-size:13px;color:rgba(255,255,255,.78);margin-top:7px}
 .band .r b{color:#fff;font-weight:600}
 .band .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.16)}
